@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماشین‌حساب سیم لیتز و کویل</title>
+<style>
+  :root { color-scheme: light; --ink:#172033; --muted:#64748b; --line:#dbe3ef; --accent:#2563eb; --soft:#eff6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:24px; font-family:Tahoma, Arial, sans-serif; background:#f4f7fb; color:var(--ink); }
+  .wrap { max-width:920px; margin:auto; }
+  header { margin-bottom:18px; }
+  h1 { font-size:clamp(22px,3vw,30px); margin:0 0 8px; }
+  .sub { color:var(--muted); font-size:14px; line-height:1.8; }
+  .panel { background:white; border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:0 8px 24px #1720330b; }
+  .controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 24px; }
+  .control { min-width:0; }
+  .topline { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:10px; font-weight:700; }
+  output,.value { color:var(--accent); font-variant-numeric:tabular-nums; direction:ltr; }
+  input[type=range] { width:100%; accent-color:var(--accent); cursor:pointer; }
+  .bounds { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; direction:ltr; }
+  select,input[type=number] { width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:white; font:inherit; color:var(--ink); }
+  .results { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:22px; }
+  .metric { background:var(--soft); border:1px solid #dbeafe; border-radius:14px; padding:14px; min-width:0; }
+  .metric .k { color:#475569; font-size:13px; line-height:1.6; }
+  .metric .v { margin-top:7px; font-size:clamp(20px,3vw,27px); font-weight:800; direction:ltr; text-align:right; overflow-wrap:anywhere; }
+  .metric .u { color:var(--muted); font-size:12px; margin-top:3px; }
+  .status { margin-top:16px; border-radius:12px; padding:12px 14px; background:#f8fafc; border:1px solid var(--line); font-size:13px; line-height:1.8; }
+  .status.good { background:#f0fdf4; border-color:#bbf7d0; color:#166534; }
+  .status.warn { background:#fff7ed; border-color:#fed7aa; color:#9a3412; }
+  .formula { margin-top:18px; color:var(--muted); font-size:12px; line-height:2; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  button { border:0; background:var(--accent); color:white; border-radius:10px; padding:10px 14px; font:inherit; cursor:pointer; }
+  button.secondary { background:#e2e8f0; color:#1e293b; }
+  @media(max-width:650px) { body{padding:14px} .controls{grid-template-columns:1fr} .results{grid-template-columns:repeat(2,minmax(0,1fr))} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ماشین‌حساب طراحی سیم لیتز</h1>
+    <div class="sub">جریان، قطر هر رشته مسی و چگالی جریان هدف را تغییر بده؛ نتایج به‌صورت زنده محاسبه می‌شوند.</div>
+  </header>
+  <main class="panel">
+    <div class="controls">
+      <div class="control">
+        <div class="topline"><label for="current">جریان کویل</label><output id="currentOut">2.00 A</output></div>
+        <input id="current" type="range" min="0.1" max="10" step="0.1" value="2">
+        <div class="bounds"><span>0.1 A</span><span>10 A</span></div>
+      </div>
+      <div class="control">
+        <div class="topline"><label for="strand">قطر هر رشته مسی</label><output id="strandOut">0.20 mm</output></div>
+        <input id="strand" type="range" min="0.05" max="0.50" step="0.01" value="0.20">
+        <div class="bounds"><span>0.05 mm</span><span>0.50 mm</span></div>
+      </div>
+      <div class="control">
+        <div class="topline"><label for="density">چگالی جریان هدف</label><output id="densityOut">2.50 A/mm²</output></div>
+        <input id="density" type="range" min="1" max="6" step="0.1" value="2.5">
+        <div class="bounds"><span>1 A/mm²</span><span>6 A/mm²</span></div>
+      </div>
+      <div class="control">
+        <div class="topline"><label for="frequency">فرکانس کاری (برای تخمین عمق پوستی)</label><output id="frequencyOut">300 Hz</output></div>
+        <input id="frequency" type="range" min="1" max="10000" step="1" value="300">
+        <div class="bounds"><span>1 Hz</span><span>10 kHz</span></div>
+      </div>
+    </div>
+
+    <section class="results" aria-live="polite">
+      <div class="metric"><div class="k">سطح مقطع یک رشته</div><div class="v" id="singleArea">0.0314</div><div class="u">mm²</div></div>
+      <div class="metric"><div class="k">تعداد رشته موردنیاز</div><div class="v" id="strands">26</div><div class="u">رشته</div></div>
+      <div class="metric"><div class="k">سطح مقطع کل مس</div><div class="v" id="totalArea">0.8168</div><div class="u">mm²</div></div>
+      <div class="metric"><div class="k">چگالی جریان واقعی</div><div class="v" id="actualDensity">2.45</div><div class="u">A/mm²</div></div>
+      <div class="metric"><div class="k">قطر معادل مس یکپارچه</div><div class="v" id="equivDiameter">1.02</div><div class="u">mm (بدون عایق و فضای خالی)</div></div>
+      <div class="metric"><div class="k">عمق پوستی مس در این فرکانس</div><div class="v" id="skinDepth">3.82</div><div class="u">mm (تقریبی، مس در 20°C)</div></div>
+    </section>
+    <div id="status" class="status good">چگالی جریان واقعی در محدوده هدف است.</div>
+    <div class="formula">
+      روابط: A<sub>رشته</sub> = πd²/4 ؛ N = گرد به بالا(I / (J<sub>هدف</sub> × A<sub>رشته</sub>)) ؛
+      A<sub>کل</sub> = N × A<sub>رشته</sub> ؛ J<sub>واقعی</sub> = I / A<sub>کل</sub>.<br>
+      عمق پوستی تقریبی مس: δ ≈ 66.1 / √f (میلی‌متر، f برحسب هرتز). این ابزار فقط تخمین اولیه سطح مقطع است؛ اثر مجاورت، دمای مجاز، عایق، ضریب پرشدگی و خنک‌کاری باید جداگانه بررسی شوند.
+    </div>
+    <div class="actions">
+      <button id="reset">بازنشانی مقادیر</button>
+      <button class="secondary" id="print">چاپ / ذخیره PDF</button>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = (n, d=3) => Number(n).toFixed(d);
+  function calculate() {
+    const I = Number($('current').value);
+    const d = Number($('strand').value);
+    const Jt = Number($('density').value);
+    const f = Number($('frequency').value);
+    const a = Math.PI * d * d / 4;
+    const n = Math.ceil(I / (Jt * a));
+    const total = n * a;
+    const actual = I / total;
+    const deq = Math.sqrt(4 * total / Math.PI);
+    const delta = 66.1 / Math.sqrt(f);
+    $('currentOut').textContent = fmt(I,2) + ' A';
+    $('strandOut').textContent = fmt(d,2) + ' mm';
+    $('densityOut').textContent = fmt(Jt,2) + ' A/mm²';
+    $('frequencyOut').textContent = (f >= 1000 ? fmt(f/1000,2)+' kHz' : fmt(f,0)+' Hz');
+    $('singleArea').textContent = fmt(a,5);
+    $('strands').textContent = n.toLocaleString('en-US');
+    $('totalArea').textContent = fmt(total,4);
+    $('actualDensity').textContent = fmt(actual,3);
+    $('equivDiameter').textContent = fmt(deq,3);
+    $('skinDepth').textContent = fmt(delta,3);
+    const status = $('status');
+    if (actual <= Jt + 1e-9) {
+      status.className = 'status good';
+      status.textContent = 'چگالی جریان واقعی از مقدار هدف بیشتر نیست. این نتیجه به‌تنهایی تضمین‌کننده دمای مجاز سیم نیست.';
+    } else {
+      status.className = 'status warn';
+      status.textContent = 'هشدار: چگالی جریان واقعی از مقدار هدف بیشتر است؛ تعداد رشته‌ها یا قطر رشته را افزایش بده.';
+    }
+  }
+  ['current','strand','density','frequency'].forEach(id => $(id).addEventListener('input', calculate));
+  $('reset').addEventListener('click', () => {
+    $('current').value = 2; $('strand').value = 0.20; $('density').value = 2.5; $('frequency').value = 300; calculate();
+  });
+  $('print').addEventListener('click', () => window.print());
+  calculate();
+})();
+</script>
+</body>
+</html>
